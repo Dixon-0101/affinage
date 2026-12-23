@@ -1,0 +1,4 @@
+requests>=2.31
+SQLAlchemy[asyncio]>=2.0
+greenlet
+psycopg[binary]>=3.1

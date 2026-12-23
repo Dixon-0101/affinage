@@ -1,0 +1,77 @@
+name: affinage
+
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: ${AFFINAGE_DB_USER:-affinage}
+      POSTGRES_PASSWORD: ${AFFINAGE_DB_PASSWORD}
+      POSTGRES_DB: ${AFFINAGE_DB_NAME:-affinage}
+    ports:
+      - "127.0.0.1:5434:5432"   # localhost only; use an SSH tunnel to query remotely
+    volumes:
+      - affinage_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${AFFINAGE_DB_USER:-affinage}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  collector:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      AFFINAGE_DB_PASSWORD: ${AFFINAGE_DB_PASSWORD}
+      AFFINAGE_DB_USER: ${AFFINAGE_DB_USER:-affinage}
+      AFFINAGE_DB_NAME: ${AFFINAGE_DB_NAME:-affinage}
+      AFFINAGE_DB_HOST: db
+      AFFINAGE_DB_PORT: 5432
+      AFFINAGE_POLL_INTERVAL_S: ${AFFINAGE_POLL_INTERVAL_S:-300}
+      AFFINAGE_RETENTION_DAYS: ${AFFINAGE_RETENTION_DAYS:-45}
+      AFFINAGE_TIERS: ${AFFINAGE_TIERS:-1000,5000,10000,20000,100000,200000}
+      # Each finished day is archived to a verified .csv.gz before deletion (see README)
+      AFFINAGE_ARCHIVE_DIR: /backups
+    volumes:
+      - ./backups:/backups
+    command: ["sh", "-c", "python -m affinage init && python -m affinage collect"]
+    restart: unless-stopped
+
+  tracker:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      AFFINAGE_DB_PASSWORD: ${AFFINAGE_DB_PASSWORD}
+      AFFINAGE_DB_USER: ${AFFINAGE_DB_USER:-affinage}
+      AFFINAGE_DB_NAME: ${AFFINAGE_DB_NAME:-affinage}
+      AFFINAGE_DB_HOST: db
+      AFFINAGE_DB_PORT: 5432
+      AFFINAGE_FAST_INTERVAL_S: ${AFFINAGE_FAST_INTERVAL_S:-60}
+      AFFINAGE_FAST_METHODS: ${AFFINAGE_FAST_METHODS:-Banesco,BancoDeVenezuela,BNCBancoNacional,Bancamiga}
+      AFFINAGE_FAST_TIERS: ${AFFINAGE_FAST_TIERS:-5000,20000,100000}
+    command: ["sh", "-c", "python -m affinage init && python -m affinage track"]
+    restart: unless-stopped
+
+  tracker2:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      AFFINAGE_DB_PASSWORD: ${AFFINAGE_DB_PASSWORD}
+      AFFINAGE_DB_USER: ${AFFINAGE_DB_USER:-affinage}
+      AFFINAGE_DB_NAME: ${AFFINAGE_DB_NAME:-affinage}
+      AFFINAGE_DB_HOST: db
+      AFFINAGE_DB_PORT: 5432
+      AFFINAGE_FAST_INTERVAL_S: ${AFFINAGE_FAST_INTERVAL_S:-60}
+      AFFINAGE_FAST_METHODS: ${AFFINAGE_FAST2_METHODS:-Mercantil,Provincial,PagoMovil}
+      AFFINAGE_FAST_TIERS: ${AFFINAGE_FAST_TIERS:-5000,20000,100000}
+    command: ["sh", "-c", "python -m affinage init && python -m affinage track"]
+    restart: unless-stopped
+
+volumes:
+  affinage_pgdata:
