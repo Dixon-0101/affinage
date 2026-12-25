@@ -2,9 +2,61 @@
 
 **Español** · [English](README.en.md)
 
+![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
+![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-2.0-D71F00?logo=sqlalchemy&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
+![License MIT](https://img.shields.io/badge/license-MIT-green)
+
 Recolector 24/7 del order book **público** de Binance (USDT/VES). Guarda, por **banco × pestaña (Comprar/Vender) × tramo de monto**, el precio del libro y **qué tan rápido se está moviendo**, para análisis táctico (precio/spread/velocidad en vivo) y estadístico (estacionalidad por día, hora, etc.).
 
 Lee solo datos **públicos** (`c2c/adv/search`, sin autenticación): no opera ni toca cuentas, no accede a chats ni a datos privados de usuarios. Los anuncios visibles incluyen el apodo público que Binance muestra en su buscador; el análisis incluido es agregado por mercado, banco y tramo. Hace las consultas a ritmo moderado para no abusar del endpoint.
+
+## Por qué importa
+
+- En Binance P2P el precio cambia por **banco, pestaña y tramo de monto**; mirar solo el mejor anuncio no dice cuánto inventario hay delante ni a qué velocidad se mueve el mercado.
+- Con Affinage podés medir el flujo de takers por banco y tramo, estimar cuánto tardaría tu anuncio en llenarse y comparar el margen neto entre vender y recomprar.
+- El planificador cruza el libro en vivo con ese flujo medido para mostrar precio, USDT delante, tiempo estimado y ciclos netos después de comisiones.
+
+## Demo
+
+![Demo de affinage: planificador sobre el libro en vivo](docs/assets/demo.gif)
+
+Ejemplo de salida real del planificador (corrida local con libro en vivo y un rastreador de prueba, 25-dic-2026):
+
+```text
+VENDER (tu anuncio en Comprar) · tramo 100,000 Bs · takers ≈ 6,579 USDT/h (fast, tramo 100,000, últimas 2 h)
+  pos        precio   vs mejor   USDT delante  tiempo
+    1       1129.99     -0.00%              0  ≈ 5 min
+    3       1132.44     +0.22%            263  ≈ 7 min
+   21       1135.10     +0.45%          9,001  ≈ 1.4 h
+
+RECOMPRAR (tu anuncio en Vender) · tramo 5,000 Bs · takers ≈ 1,772 USDT/h (fast, tramo 5,000, últimas 2 h)
+  pos        precio   vs mejor   USDT delante  tiempo
+    1       1123.79     -0.00%              0  ≈ 17 min
+   21       1110.00     +1.23%          9,907  > 4 h (irreal)
+
+CICLOS · neto tras 0.25% de comisión por lado · USDT sobre 500.0 · tiempo venta + recompra
+  venta \ recompra                  pos 1                pos 21
+  pos 1                    +0.05% +0.3 21m      +1.30% +6.5 >4h!
+  pos 3                    +0.27% +1.3 24m      +1.52% +7.6 >4h!
+  pos 21                  +0.51% +2.5 1.7h      +1.76% +8.8 >4h!
+
+Tiempo = (USDT delante + tu capital) ÷ flujo de takers: aproximado. No ve anuncios nuevos que se te pongan delante ni takers que eligen por reputación.
+```
+
+## Arquitectura
+
+```mermaid
+flowchart LR
+    SRC["Binance P2P · API pública c2c/adv/search"] --> COL["collector (5 min)<br/>7 bancos × 2 tabs × 6 tramos"]
+    SRC --> TRK["tracker / tracker2 (1 min)<br/>Banesco, BDV, BNC, Bancamiga + Mercantil, Provincial, Pago Móvil"]
+    SRC --> PLN["plan<br/>libro en vivo + flujo medido"]
+    COL --> DB[("PostgreSQL<br/>market_ticks · ad_snapshots · ad_velocity")]
+    TRK --> DB
+    DB --> PLN
+    DB --> ARC["archiver<br/>.csv.gz + verificación sha256"]
+```
 
 ## Componentes
 
