@@ -12,6 +12,8 @@
 
 It reads **public** data only (`c2c/adv/search`, no authentication): it never operates or touches accounts, and does not access chats or private user data. Visible ads include the public nickname Binance displays in its search; included analysis is aggregated by market, bank and tier. Requests are paced moderately to avoid abusing the endpoint.
 
+> **Full case study on my portfolio:** [me.deprecadoporia.com/proyectos/affinage](https://me.deprecadoporia.com/proyectos/affinage)
+
 ## Why it matters
 
 - On Binance P2P the price changes by **bank, tab and amount tier**; looking only at the best ad does not tell you how much inventory is ahead or how fast the market is moving.

@@ -12,6 +12,8 @@ Recolector 24/7 del order book **público** de Binance (USDT/VES). Guarda, por *
 
 Lee solo datos **públicos** (`c2c/adv/search`, sin autenticación): no opera ni toca cuentas, no accede a chats ni a datos privados de usuarios. Los anuncios visibles incluyen el apodo público que Binance muestra en su buscador; el análisis incluido es agregado por mercado, banco y tramo. Hace las consultas a ritmo moderado para no abusar del endpoint.
 
+> **Caso completo en el portafolio:** [me.deprecadoporia.com/proyectos/affinage](https://me.deprecadoporia.com/proyectos/affinage)
+
 ## Por qué importa
 
 - En Binance P2P el precio cambia por **banco, pestaña y tramo de monto**; mirar solo el mejor anuncio no dice cuánto inventario hay delante ni a qué velocidad se mueve el mercado.
